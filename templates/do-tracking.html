@@ -1,0 +1,141 @@
+<div>
+    <!-- Search Bar Area -->
+    <div class="panel">
+        <div class="panel-header">
+            <div class="panel-title">🔍 Lacak Pengiriman Bahan Ajar (Delivery Order)</div>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div class="search-wrapper">
+                <div class="search-input-container">
+                    <input 
+                        type="text" 
+                        v-model="searchQuery" 
+                        class="form-control" 
+                        placeholder="Masukkan Nomor DO atau NIM... (Tekan Enter)" 
+                        @keyup.enter="performSearch"
+                        @keyup.esc="clearSearch"
+                    >
+                    <span class="input-hint">💡 Tekan <strong>Enter</strong> untuk mencari, <strong>Esc</strong> untuk meriset pencarian.</span>
+                </div>
+                <button class="btn btn-primary" @click="performSearch">Cari</button>
+                <button class="btn btn-outline" @click="clearSearch">Riset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Search Info -->
+    <div v-if="activeSearch" style="margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;">
+        <span style="font-weight: 600; font-size: 14px; color: var(--primary);">
+            🔎 Hasil pencarian untuk: <code style="background: rgba(15,52,96,0.1); padding: 4px 8px; border-radius: 4px;">{{ activeSearch }}</code>
+        </span>
+        <button class="btn btn-outline btn-sm" @click="clearSearch">❌ Bersihkan Pencarian</button>
+    </div>
+
+    <!-- Tracking Results List -->
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+        <div v-if="filteredTracking.length === 0" class="panel" style="text-align: center; padding: 48px; color: var(--text-muted);">
+            📭 {{ activeSearch ? 'Tidak ada data pengiriman yang cocok.' : 'Silakan masukkan nomor DO atau NIM untuk melacak pengiriman.' }}
+        </div>
+        
+        <div v-for="doItem in filteredTracking" :key="doItem.id" class="panel" style="border-left: 6px solid var(--primary-light); animation: fadeIn 0.3s ease-out;">
+            <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 16px;">
+                <div>
+                    <span style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Nomor DO</span>
+                    <h2 style="color: var(--primary-dark); font-size: 22px; font-weight: 800;">{{ doItem.id }}</h2>
+                </div>
+                <div style="text-align: right;">
+                    <span style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Status Pengiriman</span>
+                    <div>
+                        <span :class="['badge', getStatusBadgeClass(doItem.status)]" style="cursor: default;">
+                            {{ doItem.status }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid DO Info -->
+            <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 24px; background: var(--bg-app); padding: 16px; border-radius: var(--radius-md);">
+                <div>
+                    <label style="font-size: 11px; color: var(--text-muted); font-weight:700;">NIM PENERIMA</label>
+                    <p style="font-weight: 700;">{{ doItem.nim }}</p>
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: var(--text-muted); font-weight:700;">NAMA PENERIMA</label>
+                    <p style="font-weight: 700;">{{ doItem.nama }}</p>
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: var(--text-muted); font-weight:700;">EKSPEDISI</label>
+                    <p style="font-weight: 700;">{{ doItem.ekspedisi }}</p>
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: var(--text-muted); font-weight:700;">TANGGAL KIRIM</label>
+                    <p style="font-weight: 700;">{{ doItem.tanggalKirim | formatIndonesiaDate }}</p>
+                </div>
+                <div>
+                    <label style="font-size: 11px; color: var(--text-muted); font-weight:700;">TOTAL BIAYA</label>
+                    <p style="font-weight: 800; color: var(--primary-light);">{{ doItem.total | formatCurrency }}</p>
+                </div>
+            </div>
+
+            <!-- Progress Timeline & Add Status Form -->
+            <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 28px; align-items: start; flex-wrap: wrap;">
+                
+                <!-- Left: Progress Timeline -->
+                <div>
+                    <h3 style="font-size: 15px; font-weight: 700; color: var(--primary-dark); margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                        📍 Riwayat Perjalanan (Timeline)
+                    </h3>
+                    <div class="timeline" v-if="doItem.perjalanan && doItem.perjalanan.length > 0">
+                        <div class="timeline-item" v-for="(p, index) in doItem.perjalanan" :key="index">
+                            <div class="timeline-dot" :style="index === 0 ? 'background: var(--primary-light); scale: 1.2;' : 'background: #cbd5e0;'"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-time">{{ p.waktu }}</div>
+                                <div class="timeline-desc">{{ p.keterangan }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <p v-else style="font-size: 13px; color: var(--text-muted); font-style: italic;">Belum ada riwayat pengiriman.</p>
+                </div>
+
+                <!-- Right: Add Progress Form -->
+                <div class="panel" style="background: rgba(15, 52, 96, 0.02); border: 1.5px dashed var(--border-color); box-shadow: none; margin-bottom: 0;">
+                    <h4 style="font-size: 14px; font-weight: 700; color: var(--primary-dark); margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                        ✏️ Update Status Perjalanan
+                    </h4>
+                    
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        <!-- Select Status Option -->
+                        <div class="form-group">
+                            <label style="font-size: 12px;">Ubah Status DO</label>
+                            <select v-model="progressForm[doItem.id].status" class="form-control">
+                                <option value="Dalam Perjalanan">Dalam Perjalanan</option>
+                                <option value="Transit">Transit (Hub)</option>
+                                <option value="Sedang Dikirim">Sedang Dikirim (Kurir)</option>
+                                <option value="Terkirim">Terkirim</option>
+                                <option value="Gagal Dikirim">Gagal Dikirim</option>
+                            </select>
+                        </div>
+
+                        <!-- Keterangan Text -->
+                        <div class="form-group">
+                            <label style="font-size: 12px;">Catatan Keterangan</label>
+                            <input 
+                                type="text" 
+                                v-model="progressForm[doItem.id].keterangan" 
+                                class="form-control" 
+                                placeholder="Contoh: Paket tiba di sortir Jakarta"
+                                @keyup.enter="submitProgress(doItem.id)"
+                            >
+                            <span class="input-hint">💡 Tekan Enter untuk menyimpan update.</span>
+                            <div class="form-error" v-if="progressErrors[doItem.id]">{{ progressErrors[doItem.id] }}</div>
+                        </div>
+
+                        <button class="btn btn-primary btn-sm" @click="submitProgress(doItem.id)">💾 Simpan Progress</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>

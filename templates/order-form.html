@@ -1,0 +1,90 @@
+<div class="panel" style="max-width: 650px; margin: 0 auto; animation: fadeIn 0.3s ease-out;">
+    <div class="panel-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 20px;">
+        <div class="panel-title">📝 Buat Pemesanan Bahan Ajar Baru</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+        <!-- Nomor DO (Auto Generated) -->
+        <div class="form-group">
+            <label for="order-do">Nomor DO (Terbuat Otomatis)</label>
+            <input id="order-do" type="text" :value="generatedDoNumber" class="form-control" disabled style="background-color: #edf2f9; font-weight: 700; color: var(--primary-dark);">
+            <span class="input-hint">✨ Digenerasi secara berurutan untuk tahun {{ currentYear }}.</span>
+        </div>
+
+        <!-- NIM -->
+        <div class="form-group">
+            <label for="order-nim">NIM Mahasiswa <span style="color:var(--danger)">*</span></label>
+            <input id="order-nim" type="text" v-model="form.nim" class="form-control" placeholder="Contoh: 123456789" @keyup.enter="submitOrder">
+            <div class="form-error" v-if="errors.nim">{{ errors.nim }}</div>
+        </div>
+
+        <!-- Nama -->
+        <div class="form-group">
+            <label for="order-nama">Nama Lengkap Mahasiswa <span style="color:var(--danger)">*</span></label>
+            <input id="order-nama" type="text" v-model="form.nama" class="form-control" placeholder="Contoh: Rina Wulandari" @keyup.enter="submitOrder">
+            <div class="form-error" v-if="errors.nama">{{ errors.nama }}</div>
+        </div>
+
+        <!-- Ekspedisi -->
+        <div class="form-group">
+            <label for="order-ekspedisi">Pilih Jasa Ekspedisi & Layanan <span style="color:var(--danger)">*</span></label>
+            <select id="order-ekspedisi" v-model="form.ekspedisi" class="form-control">
+                <option value="">-- Pilih Layanan Pengiriman --</option>
+                <!-- We will map pengirimanList into JNE Regular / JNE Express details -->
+                <option v-for="exp in ekspedisi" :key="exp.kode" :value="exp.nama">
+                    JNE {{ exp.nama }}
+                </option>
+            </select>
+            <div class="form-error" v-if="errors.ekspedisi">{{ errors.ekspedisi }}</div>
+        </div>
+
+        <!-- Paket Bahan Ajar -->
+        <div class="form-group">
+            <label for="order-paket">Paket Bahan Ajar <span style="color:var(--danger)">*</span></label>
+            <select id="order-paket" v-model="form.paket" class="form-control" @change="onPaketChange">
+                <option value="">-- Pilih Paket Bahan Ajar --</option>
+                <option v-for="p in paket" :key="p.kode" :value="p.kode">
+                    {{ p.kode }} - {{ p.nama }}
+                </option>
+            </select>
+            <div class="form-error" v-if="errors.paket">{{ errors.paket }}</div>
+
+            <!-- Dynamic Package Details Container -->
+            <div class="package-detail-box" v-if="selectedPaket">
+                <div class="package-detail-title">📦 Detail Paket: {{ selectedPaket.nama }}</div>
+                <div style="margin-bottom: 6px;">
+                    <span style="font-weight: 600;">Daftar Isi Buku:</span>
+                    <ul style="margin-left: 20px; margin-top: 4px;">
+                        <li v-for="buku in selectedPaket.isi" :key="buku">
+                            <code>{{ buku }}</code> - {{ getBookTitle(buku) }}
+                        </li>
+                    </ul>
+                </div>
+                <div>
+                    <span style="font-weight: 600;">Harga Paket:</span> 
+                    <strong style="color: var(--primary-light);">{{ selectedPaket.harga | formatCurrency }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tanggal Kirim -->
+        <div class="form-group">
+            <label for="order-tanggal">Tanggal Kirim <span style="color:var(--danger)">*</span></label>
+            <input id="order-tanggal" type="date" v-model="form.tanggalKirim" class="form-control">
+            <div class="form-error" v-if="errors.tanggalKirim">{{ errors.tanggalKirim }}</div>
+            <span class="input-hint" v-if="form.tanggalKirim">📅 Format pengiriman: <strong>{{ form.tanggalKirim | formatIndonesiaDate }}</strong></span>
+        </div>
+
+        <!-- Total Harga -->
+        <div class="form-group">
+            <label for="order-total">Total Harga (Otomatis)</label>
+            <input id="order-total" type="text" :value="totalHargaFormatted" class="form-control" disabled style="background-color: #edf2f9; font-weight: 800; color: var(--primary-light); font-size: 16px;">
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="display: flex; gap: 12px; margin-top: 10px;">
+            <button class="btn btn-primary" style="flex-grow: 1;" @click="submitOrder">💾 Buat Pemesanan DO</button>
+            <button class="btn btn-outline" @click="resetForm" style="width: 120px;">Batal</button>
+        </div>
+    </div>
+</div>

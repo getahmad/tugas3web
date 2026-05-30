@@ -1,0 +1,10 @@
+<div class="tooltip-trigger">
+    <span :class="['badge', badgeClass]">
+        <span class="badge-icon">{{ badgeIcon }}</span>
+        <span class="badge-text">{{ badgeText }}</span>
+    </span>
+    <div v-if="catatan" class="tooltip-content">
+        <div style="font-weight: 700; margin-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 4px;">Catatan Bahan Ajar:</div>
+        <div v-html="catatan"></div>
+    </div>
+</div>
